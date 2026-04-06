@@ -122,6 +122,9 @@ class PreventionEngine:
         
         print(f"[PREVENTION] {action['message']}")
         
+        # Add to action history
+        self.action_history.append(action)
+        
         return action
     
     def throttle_ip(self, ip: str, rate_limit: int, reason: str) -> Dict:
@@ -156,6 +159,9 @@ class PreventionEngine:
         }
         
         print(f"[PREVENTION] {action['message']}")
+        
+        # Add to action history
+        self.action_history.append(action)
         
         return action
     
@@ -198,6 +204,9 @@ class PreventionEngine:
         }
         
         print(f"[PREVENTION] {action['message']}")
+        
+        # Add to action history
+        self.action_history.append(action)
         
         return action
     
@@ -253,6 +262,33 @@ class PreventionEngine:
             'status': 'executed',
             'timestamp': datetime.now().isoformat(),
             'message': f"✓ Released host {ip} from isolation"
+        }
+        
+        self.action_history.append(action)
+        
+        return action
+    
+    def alert_soc(self, ip: str, reason: str = "High-confidence threat detected") -> Dict:
+        """
+        Alert Security Operations Center (SOC) about threat
+        
+        Args:
+            ip: IP address to alert SOC about
+            reason: Reason for SOC alert
+            
+        Returns:
+            Action result dictionary
+        """
+        # In real implementation, this would send alerts to SOC team
+        # For now, we'll simulate the alert
+        print(f"🚨 SOC ALERT: {ip} - {reason}")
+        
+        action = {
+            'action_type': 'alert_soc',
+            'target_ip': ip,
+            'status': 'executed',
+            'timestamp': datetime.now().isoformat(),
+            'message': f"✓ SOC alerted about {ip}: {reason}"
         }
         
         self.action_history.append(action)

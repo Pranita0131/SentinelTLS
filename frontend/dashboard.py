@@ -699,7 +699,8 @@ def operations_center():
                     
                     with col1:
                         if st.button(f"🔒 Block {alert.get('src_ip', 'IP')}", key=f"block_{alert.get('id', 'unknown')}", use_container_width=True):
-                            result = execute_prevention_action("block_ip", alert.get('src_ip', ''), f"Auto-block: {alert.get('threat_type', 'threat')} detected with {confidence_pct:.1f}% confidence")
+                            structured_reason = f"[Threat Based Reasons] {alert.get('threat_type', 'threat')} detected with {confidence_pct:.1f}% confidence"
+                            result = execute_prevention_action("block_ip", alert.get('src_ip', ''), structured_reason)
                             if result.get('status') in ['success', 'executed']:
                                 st.success(f"✅ Successfully blocked {alert.get('src_ip', 'IP')} - {result.get('message', 'Action executed')}")
                                 st.cache_data.clear()  # Refresh data
@@ -708,7 +709,8 @@ def operations_center():
                     
                     with col2:
                         if st.button(f"🐌 Throttle {alert.get('src_ip', 'IP')}", key=f"throttle_{alert.get('id', 'unknown')}", use_container_width=True):
-                            result = execute_prevention_action("throttle", alert.get('src_ip', ''), f"Auto-throttle: {alert.get('threat_type', 'threat')} detected with {confidence_pct:.1f}% confidence")
+                            structured_reason = f"[Risk Based Reasons] High confidence {alert.get('threat_type', 'threat')} ({confidence_pct:.1f}%) - traffic throttling required"
+                            result = execute_prevention_action("throttle", alert.get('src_ip', ''), structured_reason)
                             if result.get('status') in ['success', 'executed']:
                                 st.success(f"✅ Successfully throttled {alert.get('src_ip', 'IP')} - {result.get('message', 'Action executed')}")
                                 st.cache_data.clear()  # Refresh data
@@ -717,7 +719,8 @@ def operations_center():
                     
                     with col3:
                         if st.button(f"🏠 Isolate Host {alert.get('src_ip', 'IP')}", key=f"isolate_{alert.get('id', 'unknown')}", use_container_width=True):
-                            result = execute_prevention_action("isolate_host", alert.get('src_ip', ''), f"Auto-isolate: {alert.get('threat_type', 'threat')} detected with {confidence_pct:.1f}% confidence")
+                            structured_reason = f"[Policy Based] Host isolation required due to {alert.get('threat_type', 'threat')} with {confidence_pct:.1f}% confidence"
+                            result = execute_prevention_action("isolate_host", alert.get('src_ip', ''), structured_reason)
                             if result.get('status') in ['success', 'executed']:
                                 st.success(f"✅ Successfully isolated host {alert.get('src_ip', 'IP')} - {result.get('message', 'Action executed')}")
                                 st.cache_data.clear()  # Refresh data
@@ -726,7 +729,8 @@ def operations_center():
                     
                     with col4:
                         if st.button(f"🚨 Alert SOC", key=f"soc_{alert.get('id', 'unknown')}", use_container_width=True):
-                            result = execute_prevention_action("alert_soc", alert.get('src_ip', ''), f"High-confidence alert: {alert.get('threat_type', 'threat')} at {confidence_pct:.1f}% confidence")
+                            structured_reason = f"[Threat Based Reasons] CRITICAL: {alert.get('threat_type', 'threat')} detected at {confidence_pct:.1f}% confidence - immediate SOC notification required"
+                            result = execute_prevention_action("alert_soc", alert.get('src_ip', ''), structured_reason)
                             if result.get('status') in ['success', 'executed']:
                                 st.success(f"✅ SOC alerted for {alert.get('src_ip', 'IP')} - {result.get('message', 'Alert sent to SOC')}")
                             else:
@@ -1109,28 +1113,71 @@ def prevention_center():
     st.markdown("### ⚡ Manual Prevention Actions")
     
     with st.form("prevention_form"):
-        col1, col2, col3 = st.columns(3)
+        col1, col2 = st.columns(2)
         
         with col1:
             action_type = st.selectbox("Action Type", [
                 "block_ip", "throttle", "isolate_host", "alert_soc"
             ])
-        
-        with col2:
             target_ip = st.text_input("Target IP Address", placeholder="192.168.1.100")
         
-        with col3:
-            reason = st.text_input("Reason", placeholder="Suspicious activity detected")
+        with col2:
+            # Reason category dropdown
+            reason_category = st.selectbox("Reason Category", [
+                "Threat Based Reasons",
+                "Risk Based Reasons", 
+                "Policy Based",
+                "Other"
+            ])
+            
+            # Conditional reason input based on category
+            if reason_category == "Threat Based Reasons":
+                reason = st.selectbox("Specific Threat Reason", [
+                    "Malware C2 Communication Detected",
+                    "Data Exfiltration Activity",
+                    "Ransomware Behavior Pattern",
+                    "DDoS Attack Signature",
+                    "Phishing Campaign Detected",
+                    "Command and Control Traffic",
+                    "Suspicious Payload Analysis"
+                ])
+            elif reason_category == "Risk Based Reasons":
+                reason = st.selectbox("Specific Risk Reason", [
+                    "High Risk IP Reputation",
+                    "Geolocation Risk Factor",
+                    "Known Malicious Domain",
+                    "Unusual Traffic Pattern",
+                    "Anomalous Behavior Detected",
+                    "Elevated Threat Intelligence Score",
+                    "Compromise Indicators Present"
+                ])
+            elif reason_category == "Policy Based":
+                reason = st.selectbox("Specific Policy Reason", [
+                    "Access Policy Violation",
+                    "Unauthorized Protocol Usage",
+                    "Bandwidth Policy Breach",
+                    "Time-based Access Restriction",
+                    "Department Policy Violation",
+                    "Security Policy Enforcement",
+                    "Compliance Requirement"
+                ])
+            else:  # Other
+                reason = st.text_input("Custom Reason", placeholder="Enter custom reason for prevention action")
         
         submitted = st.form_submit_button("🚀 Execute Action", use_container_width=True)
         
         if submitted:
             if target_ip and reason:
+                # Format the full reason with category
+                full_reason = f"[{reason_category}] {reason}"
+                
                 with st.spinner("🔄 Executing prevention action..."):
-                    result = execute_prevention_action(action_type, target_ip, reason)
+                    result = execute_prevention_action(action_type, target_ip, full_reason)
                     
                     if result.get('status') == 'executed' or result.get('status') == 'success':
                         st.success(f"✅ Action executed successfully: {result.get('message', 'Action completed')}")
+                        st.info(f"📋 Reason Category: {reason_category}")
+                        st.info(f"📝 Specific Reason: {reason}")
                     else:
                         st.error(f"❌ Action failed: {result.get('message', 'Unknown error')}")
             else:

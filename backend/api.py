@@ -704,8 +704,13 @@ async def execute_prevention_action(request: PreventionActionRequest):
                 ip=request.target_ip,
                 reason=request.reason
             )
+        elif request.action_type == "alert_soc":
+            action = prevention_engine.alert_soc(
+                ip=request.target_ip,
+                reason=request.reason
+            )
         else:
-            raise HTTPException(status_code=400, detail="Invalid action type")
+            raise HTTPException(status_code=400, detail=f"Invalid action type: {request.action_type}")
         
         # Log action to database
         alert_db.add_prevention_action(action)
@@ -727,7 +732,8 @@ async def get_prevention_status():
         "statistics": stats,
         "active_blocks": active_blocks,
         "throttled_ips": list(prevention_engine.throttled_ips.keys()),
-        "isolated_hosts": list(prevention_engine.isolated_hosts.keys())
+        "isolated_hosts": list(prevention_engine.isolated_hosts.keys()),
+        "actions": stats.get('recent_actions', [])  # Add recent actions for dashboard
     }
 
 
